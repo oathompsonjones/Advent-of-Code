@@ -665,9 +665,9 @@ class LMC {
         this.currentLine += parseInt(value, 10) - 1;
     }
 
-    public nop(): void {
-        void this;
-    }
+    // A no-op intentionally has no implementation and does not use instance state.
+    // eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function
+    public nop(): void { }
 }
 
 console.log(new LMC().init(input)[1]);

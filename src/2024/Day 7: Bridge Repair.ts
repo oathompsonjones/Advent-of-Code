@@ -27,14 +27,12 @@ for (const { target, operands } of equations) {
             if (index === 0)
                 return operand;
 
-            switch (configuration[index - 1]) {
-                case "*":
-                    return acc * operand;
-                case "+":
-                    return acc + operand;
-                default:
-                    throw new Error("Invalid configuration");
-            }
+            const operation = configuration[index - 1];
+
+            if (operation === undefined)
+                throw new Error("Missing operation");
+
+            return operation === "*" ? acc * operand : acc + operand;
         }, 0);
 
         if (result === target) {
@@ -77,16 +75,18 @@ for (const { target, operands } of equations) {
             if (index === 0)
                 return operand;
 
-            switch (configuration[index - 1]) {
-                case "*":
-                    return acc * operand;
-                case "+":
-                    return acc + operand;
-                case "||":
-                    return parseInt(acc.toString() + operand.toString(), 10);
-                default:
-                    throw new Error("Invalid configuration");
-            }
+            const operation = configuration[index - 1];
+
+            if (operation === undefined)
+                throw new Error("Missing operation");
+
+            if (operation === "*")
+                return acc * operand;
+
+            if (operation === "+")
+                return acc + operand;
+
+            return parseInt(acc.toString() + operand.toString(), 10);
         }, 0);
 
         if (result === target) {

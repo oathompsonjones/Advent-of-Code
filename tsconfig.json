@@ -1,3 +1,6 @@
 {
-    "extends": "@oathompsonjones/ts-config"
+    "extends": "@oathompsonjones/ts-config",
+    "compilerOptions": {
+        "types": ["node"]
+    },
 }

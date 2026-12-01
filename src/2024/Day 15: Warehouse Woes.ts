@@ -91,6 +91,7 @@ for (const move of moves) {
             case "O":
                 boxesToMove.push(thisPosition);
                 break;
+            case undefined:
             default:
                 break i;
         }
@@ -215,6 +216,7 @@ for (const move of moves) {
 
                     break;
                 }
+            case undefined:
             default:
                 break i;
         }
