@@ -1,9 +1,10 @@
 // https://adventofcode.com/2026/day/3
 import getInput from "../getInput.js";
 
-let input = await getInput();
+/* eslint-disable max-depth */
 
-let grid = input.split("\n").map(line => line.split(""));
+const input = await getInput();
+const grid = input.split("\n").map((line) => line.split(""));
 
 // Part 1
 let squareCount = 0;
@@ -13,9 +14,11 @@ for (let row = 0; row < grid.length; row++) {
         // For a given tree, count how many spaces it takes to reach another tree to the right.
         if (grid[row]![col] === "#") {
             let distance = 0;
+
             for (let i = col + 1; i < grid[row]!.length; i++) {
                 if (grid[row]![i] === "#") {
                     distance = i - col;
+
                     // Then check whether trees exist at these two points, distance spaces down in the grid.
                     if (grid[row + distance]?.[col] === "#" && grid[row + distance]?.[i] === "#")
                         squareCount++;
@@ -39,15 +42,20 @@ squareCount = 0;
 // If that's also a tree, then we have a square.
 // Downside: O(n^4) complexity.
 
-grid = input.split("\n").map(line => line.split(""));
-
 for (const offset of [0, 0.5]) {
     for (let row = offset; row < grid.length; row++) {
         for (let col = offset; col < grid[0]!.length; col++) {
             for (let x = offset === 0 ? 1 : 0.5; x < grid[0]!.length; x++) {
                 for (let y = offset; y < grid.length; y++) {
-                    if (x === 0 && y === 0) continue;
-                    if (grid[row - y]?.[col + x] === "#" && grid[row + x]?.[col + y] === "#" && grid[row + y]?.[col - x] === "#" && grid[row - x]?.[col - y] === "#")
+                    if (x === 0 && y === 0)
+                        continue;
+
+                    if (
+                        grid[row - y]?.[col + x] === "#" &&
+                        grid[row + x]?.[col + y] === "#" &&
+                        grid[row + y]?.[col - x] === "#" &&
+                        grid[row - x]?.[col - y] === "#"
+                    )
                         squareCount++;
                 }
             }
