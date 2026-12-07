@@ -1,4 +1,4 @@
-// https://adventofcode.com/2026/day/3
+// https://adventofcode.com/2026/day/4
 import getInput from "../getInput.js";
 
 const input = await getInput();
