@@ -1,50 +1,7 @@
 // https://adventofcode.com/2026/day/6
 import getInput from "../getInput.js";
 
-let input = await getInput();
-input = `7-8
-6-9,8
-1-4,6
-5-7,6,2
-9-2,4
-3-1
-8-3`;
-
-// 01--02--03--04--05
-// |   |   |   |   |
-// 06--07--08--09--10
-// |   |   |   |   |
-// 11--12--13--14--15
-// |   |   |   |   |
-// 16--17--18--19--20
-// |   |   |   |   |
-// 21--22--23--24--25
-
-input = `1-2,6
-2-1,3,7
-3-2,4,8
-4-3,5,9
-5-4,10
-6-1,7,11
-7-2,6,8,12
-8-3,7,9,13
-9-4,8,10,14
-10-5,9,15
-11-6,12,16
-12-7,11,13,17
-13-8,12,14,18
-14-9,13,15,19
-15-10,14,20
-16-11,17,21
-17-12,16,18,22
-18-13,17,19,23
-19-14,18,20,24
-20-15,19,25
-21-16,22
-22-17,21,23
-23-18,22,24
-24-19,23,25
-25-20,24`;
+const input = await getInput();
 
 // Part 1
 const connections: Record<number, Set<number>> = {};
@@ -53,53 +10,149 @@ for (const line of input.split("\n")) {
     const from = Number(line.split("-")[0]!);
     const tos = line.split("-")[1]!.split(",").map(Number);
 
-    if (connections[from] === undefined)
-        connections[from] = new Set();
-
     for (const to of tos) {
-        connections[from]!.add(to);
-
-        if (connections[to] === undefined)
-            connections[to] = new Set();
-
-        connections[to]!.add(from);
+        (connections[from] ??= new Set()).add(to);
+        (connections[to] ??= new Set()).add(from);
     }
 }
 
-console.log(connections);
+const distances = new Map<number, number>();
 
-// How do we know a light is exactly central?
-// An edge light has 3 connections.
-// A corner light has 2 connections.
-// All other lights have 4 connections.
+// Prepopulate the edges and corners with 0 distance.
+const queue = Object.keys(connections)
+    .map(Number)
+    .filter((light) => connections[light]!.size < 4);
 
-// For a 3x3 grid, the central light is trivially the only one with 4 connections.
-// If we weight each light based on the sum of the connections of all the outer lights, the central light will have the highest weight.
-// We can then use this to find the central light.
-const weights = new Map<number, number>();
+for (const light of queue)
+    distances.set(light, 0);
 
-function calculateWeight(light: number): number {
-    if (weights.has(light))
-        return weights.get(light)!;
+// BFS
+for (const light of queue) {
+    const distance = distances.get(light)!;
 
-    // Handle edges and corners
-    if (connections[light]!.size <= 3)
-        return 1;
-
-    console.log(weights, light);
-    // console.log(connections[light]);
-    // console.log([...connections[light] ?? []].map((con) => calculateWeight(con)));
-    
-    const weight = [...connections[light] ?? []].reduce((acc, conn) => acc + calculateWeight(conn), 0);
-    weights.set(light, weight);
-    return weight;
+    for (const neighbour of connections[light]!) {
+        if (!distances.has(neighbour)) {
+            distances.set(neighbour, distance + 1);
+            queue.push(neighbour);
+        }
+    }
 }
 
-for (const light of Object.keys(connections).map(Number))
-    weights.set(light, calculateWeight(light));
+const central = Array.from(distances.entries())
+    .reduce((acc, [light, dist]) => (dist > acc[1] ? [light, dist] : acc), [0, 0]);
 
-console.log(weights);
-const central = Array.from(weights.entries()).reduce((acc, [light, weight]) => weight > acc[1] ? [light, weight] : acc, [0, 0]);
 console.log(central[0]);
 
 // Part 2
+const grid: number[][] = [];
+const size = Math.sqrt(Object.keys(connections).length);
+
+for (let i = 0; i < size; i++)
+    grid.push(new Array<number>(size).fill(0));
+
+const corners = Object.keys(connections).map(Number).filter((light) => connections[light]!.size <= 2);
+const topLeft = corners[0]!;
+const topLeftDistances = new Map<number, number>();
+
+topLeftDistances.set(topLeft, 0);
+
+const topLeftQueue = [topLeft];
+
+for (const light of topLeftQueue) {
+    const distance = topLeftDistances.get(light)!;
+
+    for (const neighbour of connections[light]!) {
+        if (!topLeftDistances.has(neighbour)) {
+            topLeftDistances.set(neighbour, distance + 1);
+            topLeftQueue.push(neighbour);
+        }
+    }
+}
+
+const otherCorners = corners.filter((light) => light !== topLeft);
+const topRight = otherCorners.reduce(
+    (closest, light) => (topLeftDistances.get(light)! < topLeftDistances.get(closest)! ? light : closest),
+    otherCorners[0]!,
+);
+
+const topRightDistances = new Map<number, number>();
+
+topRightDistances.set(topRight, 0);
+
+const topRightQueue = [topRight];
+
+for (const light of topRightQueue) {
+    const distance = topRightDistances.get(light)!;
+
+    for (const neighbour of connections[light]!) {
+        if (!topRightDistances.has(neighbour)) {
+            topRightDistances.set(neighbour, distance + 1);
+            topRightQueue.push(neighbour);
+        }
+    }
+}
+
+grid[0]![0] = topLeft;
+grid[0]![size - 1] = topRight;
+
+for (const light of Object.keys(connections).map(Number)) {
+    const distanceFromLeft = topLeftDistances.get(light)!;
+    const distanceFromRight = topRightDistances.get(light)!;
+    const x = (distanceFromLeft - distanceFromRight + size - 1) / 2;
+    const y = distanceFromLeft - x;
+
+    grid[y]![x] = light;
+}
+
+const deg90grid: number[][] = [];
+const deg180grid: number[][] = [];
+const deg270grid: number[][] = [];
+
+for (let i = 0; i < size; i++) {
+    for (let j = 0; j < size; j++) {
+        (deg90grid[j] ??= [])[size - i - 1] = grid[i]![j]!;
+        (deg180grid[size - i - 1] ??= [])[size - j - 1] = grid[i]![j]!;
+        (deg270grid[size - j - 1] ??= [])[i] = grid[i]![j]!;
+    }
+}
+
+const flipRows = (g: number[][]): number[][] => g.map((row) => [...row].reverse());
+
+const rotatedGrids = [grid, deg90grid, deg180grid, deg270grid];
+const flippedGrids = rotatedGrids.map(flipRows);
+const allGrids = [...rotatedGrids, ...flippedGrids];
+
+const target1 = [47, 30];
+const target2 = [29, 59];
+const target3 = [56, 35];
+const target = 2026;
+
+const matchingGrid = allGrids.find((g) => {
+    const actual1row = g.findIndex((row) => row.includes(1));
+    const actual1 = [g[actual1row]!.findIndex((cell) => cell === 1), actual1row];
+    const actual2row = g.findIndex((row) => row.includes(2));
+    const actual2 = [g[actual2row]!.findIndex((cell) => cell === 2), actual2row];
+    const actual3row = g.findIndex((row) => row.includes(3));
+    const actual3 = [g[actual3row]!.findIndex((cell) => cell === 3), actual3row];
+
+    const actual2relativeTo1 = [actual2[0]! - actual1[0]!, actual2[1]! - actual1[1]!];
+    const actual3relativeTo1 = [actual3[0]! - actual1[0]!, actual3[1]! - actual1[1]!];
+
+    const adjustedTarget2 = [target1[0]! + actual2relativeTo1[0]!, target1[1]! + actual2relativeTo1[1]!];
+    const adjustedTarget3 = [target1[0]! + actual3relativeTo1[0]!, target1[1]! + actual3relativeTo1[1]!];
+
+    const has2 = adjustedTarget2[0] === target2[0] && adjustedTarget2[1] === target2[1];
+    const has3 = adjustedTarget3[0] === target3[0] && adjustedTarget3[1] === target3[1];
+
+    return has2 && has3;
+});
+
+const matchGridOffset = [
+    target1[1]! - matchingGrid!.findIndex((row) => row.includes(1)),
+    target1[0]! - matchingGrid![matchingGrid!.findIndex((row) => row.includes(1))]!.findIndex((cell) => cell === 1),
+];
+const matchingGridRow = matchingGrid?.findIndex((row) => row.includes(target));
+const matchingGridColumn = matchingGrid![matchingGridRow!]!.findIndex((cell) => cell === target);
+const adjustedTarget = [matchingGridColumn + matchGridOffset[1]!, matchingGridRow! + matchGridOffset[0]!];
+
+console.log(adjustedTarget.join());

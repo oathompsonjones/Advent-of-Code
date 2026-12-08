@@ -7,7 +7,7 @@
     },
     "type": "module",
     "scripts": {
-        "lint": "eslint .",
+        "lint": "eslint . --fix",
         "build": "tsc",
         "start": "node ."
     },
